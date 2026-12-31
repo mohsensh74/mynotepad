@@ -37,11 +37,14 @@ button,select{font:inherit;color:inherit}
 .b:hover{background:var(--tint)}
 .b[aria-pressed=true]{background:var(--accent);color:var(--on)}
 .b:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ltr{font-weight:600;letter-spacing:.02em}
 select{height:34px;max-width:140px;border:0;border-radius:7px;background:transparent;padding:0 6px;cursor:pointer}
 select option{background:var(--paper);color:var(--ink)}
 .size{min-width:30px;text-align:center;font-size:.85rem}
+.b.rec{background:#d93a4a;color:#fff;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(217,58,74,.28)}}
+#vs{flex:1;min-width:0;text-align:center;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 main{flex:1;min-height:0;display:flex;justify-content:center;padding:clamp(12px,3vw,32px) clamp(8px,9vw,140px)}
 .paper{width:100%;max-width:860px;min-height:0;display:flex;flex-direction:column;overflow:hidden;
@@ -51,10 +54,11 @@ textarea{flex:1;width:100%;border:0;outline:0;resize:none;background:transparent
 textarea::placeholder{color:var(--muted);opacity:.7}
 textarea::selection{background:var(--tint)}
 .status{display:flex;justify-content:space-between;gap:12px;padding:8px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem}
+#live{max-height:6.5em;overflow:auto;padding:10px 20px;border-top:1px dashed var(--line);color:var(--muted);white-space:pre-wrap;unicode-bidi:plaintext;line-height:1.9}
 .toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,10px);padding:8px 16px;border-radius:9px;
   background:var(--ink);color:var(--paper);font-size:.85rem;opacity:0;pointer-events:none;transition:.2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -68,9 +72,14 @@ textarea::selection{background:var(--tint)}
   </div>
 
   <div class="grp">
-    <button class="b" data-a="copy" title="کپی (Ctrl+C)">کپی</button>
-    <button class="b" data-a="cut" title="برش (Ctrl+X)">برش</button>
-    <button class="b" data-a="paste" title="چسباندن (Ctrl+V)">چسباندن</button>
+    <button class="b" data-a="copy" title="کپی (Ctrl+C)" aria-label="کپی"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
+    <button class="b" data-a="cut" title="برش (Ctrl+X)" aria-label="برش"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button>
+    <button class="b" data-a="paste" title="چسباندن (Ctrl+V)" aria-label="چسباندن"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></button>
+  </div>
+
+  <div class="grp">
+    <button class="b" data-a="selectall" title="انتخاب همه متن (Ctrl+A)" aria-label="انتخاب همه"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9h8M8 12h8M8 15h5"/></svg></button>
+    <button class="b" data-a="clear" title="پاک کردن همه متن" aria-label="پاک کردن همه"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button>
   </div>
 
   <div class="grp">
@@ -99,10 +108,18 @@ textarea::selection{background:var(--tint)}
     <button class="b ltr" data-dir="ltr" title="جهت متن: چپ به راست">LTR</button>
   </div>
 
+  <div class="grp">
+    <select id="lang" title="زبان تایپ صوتی">
+      <option value="fa-IR">فارسی</option>
+      <option value="en-US">English</option>
+    </select>
+    <button class="b" data-a="mic" id="mic" title="تایپ صوتی (روشن/خاموش)"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
+  </div>
+
   <span class="sp"></span>
 
   <div class="grp">
-    <button class="b" data-a="download" title="دانلود به‌صورت فایل متنی (Ctrl+S)">دانلود</button>
+    <button class="b" data-a="download" title="دانلود به‌صورت فایل متنی" aria-label="دانلود"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></button>
     <button class="b" data-a="theme" id="theme" title="تغییر تم روشن/تاریک">☾</button>
   </div>
 </header>
@@ -110,7 +127,8 @@ textarea::selection{background:var(--tint)}
 <main>
   <div class="paper">
     <textarea id="t" spellcheck="false" placeholder="از اینجا شروع به نوشتن کنید…" autofocus></textarea>
-    <div class="status"><span id="cnt"></span><span id="st"></span></div>
+    <div id="live" hidden></div>
+    <div class="status"><span id="cnt"></span><span id="vs"></span><span id="st"></span></div>
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -132,7 +150,7 @@ const store = {
 };
 
 /* ---------- تنظیمات ---------- */
-let S = {font:'vazir', size:22, align:'right', dir:'rtl', theme:'light'};
+let S = {font:'vazir', size:22, align:'right', dir:'rtl', theme:'light', lang:'fa-IR'};
 try{ Object.assign(S, JSON.parse(store.get('pn_settings')||'{}')) }catch(e){}
 
 function apply(){
@@ -143,6 +161,7 @@ function apply(){
   r.dataset.theme = S.theme;
   ta.dir = S.dir;
   $('#font').value = S.font;
+  $('#lang').value = S.lang;
   $('#sz').textContent = S.size.toLocaleString('fa-IR');
   $('#theme').textContent = S.theme === 'dark' ? '☀' : '☾';
   document.querySelectorAll('[data-al]').forEach(b => b.setAttribute('aria-pressed', b.dataset.al === S.align));
@@ -209,6 +228,15 @@ function act(b){
   else if(a === 'smaller' || a === 'bigger'){ S.size = Math.min(64, Math.max(12, S.size + (a === 'bigger' ? 2 : -2))); }
   else if(a === 'theme'){ S.theme = S.theme === 'dark' ? 'light' : 'dark'; }
   else if(a === 'download'){ download(); return; }
+  else if(a === 'selectall'){ ta.select(); return; }
+  else if(a === 'clear'){
+    if(!ta.value){ toast('متنی برای پاک کردن نیست'); return; }
+    ta.select();
+    if(!document.execCommand('delete')){ ta.value = ''; ta.dispatchEvent(new Event('input')); }
+    toast('همه متن پاک شد؛ با Ctrl+Z برمی‌گردد');
+    return;
+  }
+  else if(a === 'mic'){ toggleMic(); return; }
   apply();
 }
 
@@ -218,6 +246,177 @@ $('#font').addEventListener('change', e => { S.font = e.target.value; apply(); t
 addEventListener('keydown', e => {
   if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); dirty = true; saveText(); toast('ذخیره شد'); }
 });
+
+/* ---------- تایپ صوتی با TinyASR: روی همین دستگاه، در دو مرحله ---------- */
+// کد Worker از index.html رسمی TinyASR (کنار همین فایل) خوانده می‌شود
+const SITE = 'https://dkaraush.github.io/tinyasr/';
+const ASR = {'fa-IR':{file:'fa.tzf', lang:'fa'}, 'en-US':{file:'en-ru-uk.tzf', lang:'en'}};
+let worker, engine, rec = null, busy = false;
+const loaded = {}, waiters = {};
+const voiceStatus = m => { $('#vs').textContent = m || ''; };
+
+// دانلود یک‌باره و نگهداری در حافظهٔ مرورگر برای استفادهٔ آفلاین
+async function cached(url){
+  const c = await caches.open('tinyasr');
+  let r = await c.match(url);
+  if(!r){
+    r = await fetch(url);
+    if(!r.ok) throw new Error('دانلود نشد: ' + url);
+    await c.put(url, r.clone());
+  }
+  return r.arrayBuffer();
+}
+async function unpacked(name){
+  const buf = await cached(SITE + 'models/' + name + '.gz');
+  const h = new Uint8Array(buf, 0, 2);
+  if(h[0] !== 0x1f || h[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+const wait = type => new Promise((ok, no) => { waiters[type] = {ok, no}; });
+function onWorker({data:m}){
+  if(m.type === 'error'){
+    console.error(m.text);
+    const list = Object.values(waiters);
+    for(const k in waiters) delete waiters[k];
+    if(list.length) list.forEach(w => w.no(new Error(m.text)));
+    else { toast('خطای موتور تشخیص گفتار'); endRec(); }
+    return;
+  }
+  if(m.type === 'events') collect(m.ev);
+  const w = waiters[m.type];
+  if(w){ delete waiters[m.type]; w.ok(m); }
+}
+
+function startEngine(){
+  return engine || (engine = (async () => {
+    const res = await fetch('index.html');
+    if(!res.ok) throw new Error('فایل index.html کنار این صفحه نیست');
+    const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const part = id => page.getElementById(id).textContent;
+    worker = new Worker(URL.createObjectURL(new Blob([part('threads-src'), part('worker-src')], {type:'text/javascript'})));
+    worker.onmessage = onWorker;
+    let wasm = await cached(SITE + 'web/tinyasr-relaxed.wasm');
+    if(!WebAssembly.validate(wasm)) wasm = await cached(SITE + 'web/tinyasr.wasm');
+    const vad = await unpacked('silero_vad.onnx');
+    const para = await unpacked('tinypar.tpar');
+    const ready = wait('ready');
+    worker.postMessage({type:'init', wasm, vad, para, mt:null, threads:1, helper:part('helper-src')}, [wasm, vad, para]);
+    await ready;
+  })().catch(e => { engine = null; throw e; }));
+}
+async function useModel(M){
+  voiceStatus('آماده‌سازی موتور (بار اول دانلود می‌شود)…');
+  await startEngine();
+  if(loaded[M.file]) return;
+  voiceStatus('بارگذاری مدل (بار اول حدود ۳۵ مگابایت)…');
+  const buf = await unpacked(M.file);
+  const done = wait('loaded');
+  worker.postMessage({type:'model', file:M.file, buf}, [buf]);
+  await done;
+  loaded[M.file] = true;
+}
+
+const joinWords = ws => ws.reduce((s, w) => s + (!s || w.join || w.text.startsWith('\n') || s.endsWith('\n') ? '' : ' ') + w.text, '');
+function collect(events){
+  if(!rec) return;
+  for(const e of events){
+    if(e.type === 'commit'){ rec.words.push(...e.words); rec.tail = []; }
+    else if(e.type === 'replace'){ rec.words = [...e.words]; rec.tail = []; }
+    else if(e.type === 'partial') rec.tail = [...e.open, ...e.tail];
+  }
+  const box = $('#live');
+  box.textContent = joinWords([...rec.words, ...rec.tail]);
+  box.scrollTop = box.scrollHeight;
+}
+function insertSpoken(t){
+  t = t.trim();
+  if(!t) return;
+  ta.focus();
+  const p = ta.selectionStart, prev = ta.value.slice(p - 1, p);
+  if(prev && !/\s/.test(prev)) t = ' ' + t;
+  if(!document.execCommand('insertText', false, t)){
+    ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end');
+    ta.dispatchEvent(new Event('input'));
+  }
+}
+
+// تبدیل صدای میکروفون به 16kHz
+const PROC = `class P extends AudioWorkletProcessor{constructor(){super();this.t=0;this.b=[];this.o=[]}
+process(i){const c=i[0][0];if(!c)return true;for(const v of c)this.b.push(v);const r=sampleRate/16000;
+while(this.t+r<=this.b.length){let s=0,n=0;for(let k=Math.floor(this.t);k<this.t+r;k++){s+=this.b[k];n++}this.o.push(s/n);this.t+=r}
+const d=Math.floor(this.t);this.b.splice(0,d);this.t-=d;
+if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}
+registerProcessor("p",P)`;
+
+async function startRec(){
+  const M = ASR[S.lang];
+  await useModel(M);
+  const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  const ctx = new AudioContext();
+  const cur = rec = {M, stream, ctx, chunks:[], words:[], tail:[]};
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PROC], {type:'text/javascript'})));
+  const node = new AudioWorkletNode(ctx, 'p');
+  node.port.onmessage = ({data:x}) => {
+    if(rec !== cur || cur.stopped) return;
+    cur.chunks.push(x.slice());
+    worker.postMessage({type:'audio', x}, [x.buffer]);
+  };
+  worker.postMessage({type:'start', file:M.file, lang:M.lang});
+  ctx.createMediaStreamSource(stream).connect(node);
+  await ctx.resume();
+  $('#live').textContent = '';
+  $('#live').hidden = false;
+  voiceStatus('مرحلهٔ ۱: در حال گوش دادن…');
+}
+function closeMic(r){
+  r.stream.getTracks().forEach(t => t.stop());
+  if(r.ctx.state !== 'closed') r.ctx.close();
+}
+function endRec(){
+  if(rec) closeMic(rec);
+  rec = null;
+  $('#mic').classList.remove('rec');
+  $('#live').hidden = true;
+  voiceStatus('');
+}
+async function stopRec(){
+  const r = rec;
+  r.stopped = true;
+  closeMic(r);
+  $('#mic').classList.remove('rec');
+  const stopped = wait('stopped');
+  worker.postMessage({type:'stop'});
+  await stopped;
+  const draft = joinWords([...r.words, ...r.tail]);
+  let result = draft;
+  const n = r.chunks.reduce((a, c) => a + c.length, 0);
+  if(n){
+    voiceStatus('مرحلهٔ ۲: بازبینی کل ضبط…');
+    const x = new Float32Array(n);
+    let k = 0;
+    for(const c of r.chunks){ x.set(c, k); k += c.length; }
+    r.words = []; r.tail = [];
+    const done = wait('filedone');
+    worker.postMessage({type:'file', file:r.M.file, x, lang:r.M.lang}, [x.buffer]);
+    try{ await done; result = joinWords(r.words) || draft; }
+    catch(e){ console.error(e); toast('مرحلهٔ دوم ناموفق بود؛ متن مرحلهٔ اول درج شد'); }
+  }
+  insertSpoken(result);
+  endRec();
+}
+
+async function toggleMic(){
+  if(location.protocol === 'file:'){ toast('برای تایپ صوتی، صفحه را از سرور محلی باز کنید'); return; }
+  if(busy){ toast('کمی صبر کنید…'); return; }
+  busy = true;
+  try{
+    if(rec) await stopRec();
+    else { $('#mic').classList.add('rec'); await startRec(); }
+  }catch(e){ console.error(e); endRec(); toast(e.message); }
+  busy = false;
+}
+$('#lang').addEventListener('change', e => { S.lang = e.target.value; apply(); ta.focus(); });
 
 /* ---------- شروع ---------- */
 ta.value = store.get('pn_text') || '';
