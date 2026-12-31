@@ -288,20 +288,34 @@ function onWorker({data:m}){
   if(w){ delete waiters[m.type]; w.ok(m); }
 }
 
+// کد موتور: اول فایل کنار صفحه، وگرنه از سایت رسمی TinyASR (یک بار دانلود و ذخیره می‌شود)
+async function engineCode(){
+  const read = html => {
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    const parts = ['threads-src', 'worker-src', 'helper-src'].map(id => page.getElementById(id));
+    return parts.every(Boolean) ? parts.map(el => el.textContent) : null;
+  };
+  for(const url of ['tinyasr.html', 'index.html']){
+    const res = await fetch(url).catch(() => null);
+    const code = res && res.ok && read(await res.text());
+    if(code) return code;
+  }
+  const code = read(new TextDecoder().decode(await cached(SITE + 'web/index.html')));
+  if(!code) throw new Error('کد موتور تشخیص گفتار پیدا نشد');
+  return code;
+}
+
 function startEngine(){
   return engine || (engine = (async () => {
-    const res = await fetch('index.html');
-    if(!res.ok) throw new Error('فایل index.html کنار این صفحه نیست');
-    const page = new DOMParser().parseFromString(await res.text(), 'text/html');
-    const part = id => page.getElementById(id).textContent;
-    worker = new Worker(URL.createObjectURL(new Blob([part('threads-src'), part('worker-src')], {type:'text/javascript'})));
+    const [threadsSrc, workerSrc, helper] = await engineCode();
+    worker = new Worker(URL.createObjectURL(new Blob([threadsSrc, workerSrc], {type:'text/javascript'})));
     worker.onmessage = onWorker;
     let wasm = await cached(SITE + 'web/tinyasr-relaxed.wasm');
     if(!WebAssembly.validate(wasm)) wasm = await cached(SITE + 'web/tinyasr.wasm');
     const vad = await unpacked('silero_vad.onnx');
     const para = await unpacked('tinypar.tpar');
     const ready = wait('ready');
-    worker.postMessage({type:'init', wasm, vad, para, mt:null, threads:1, helper:part('helper-src')}, [wasm, vad, para]);
+    worker.postMessage({type:'init', wasm, vad, para, mt:null, threads:1, helper}, [wasm, vad, para]);
     await ready;
   })().catch(e => { engine = null; throw e; }));
 }
